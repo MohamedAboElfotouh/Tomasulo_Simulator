@@ -3,7 +3,7 @@ from typing import Optional, Protocol
 
 
 # ==========================================
-# 1. INPUT CONTRACT (Member 2 -> Member 1)
+# 1. INPUT CONTRACT (Moustafa -> Mohamed)
 # ==========================================
 
 @dataclass
@@ -25,7 +25,7 @@ class Program:
 
 
 # ==========================================
-# 2. OUTPUT CONTRACT (Member 1 -> Member 3)
+# 2. OUTPUT CONTRACT (Mohamed -> Kareem)
 # ==========================================
 
 @dataclass
@@ -92,7 +92,7 @@ class SimulatorSnapshot:
 
 
 # ==========================================
-# 3. CONTROL API (Member 3 -> Member 1)
+# 3. CONTROL API (Kareem -> Mohamed)
 # ==========================================
 
 class SimulatorAPI(Protocol):
