@@ -188,8 +188,12 @@ class ReservationStation:
     result: Optional[int] = None
 
     def is_ready(self) -> bool:
-        """Check if the reservation station is ready to execute (both operands available)."""
-        return self.busy and self.qj is None and self.qk is None and not self.exec_completed
+        """Check if the reservation station is ready to execute (both operands available, or only qj in case of STORE)."""
+        if self.busy or self.exec_completed:
+            return False
+        if self.unit_type == "STORE":
+            return self.qj is None
+        return self.qk is None and self.qj is None
 
     def clear(self) -> None:
         """Reset the reservation station to its initial state."""
