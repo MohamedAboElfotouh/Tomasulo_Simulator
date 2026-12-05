@@ -1,17 +1,26 @@
-from typing import Optional
 from dataclasses import dataclass
-from models import RSEntrySnapshot, ROBEntrySnapshot
-MASK_16 = 0xFFFF  # 16-bit mask for memory values
+from typing import Optional
+
+from models import ROBEntrySnapshot, RSEntrySnapshot
+
+MASK_16 = 0xFFFF  # 16-bit mask for registers, PC, and memory values
+
 
 def to_signed_16(value: int) -> int:
     """Convert any integer to a signed 16-bit integer (-32768 .. 32767). Use for registers and memory values."""
-    if value & 0x8000:  # Check if the sign bit is set
+    value &= MASK_16  # Truncate to least significant 16 bits before checking sign bit
+    if value & 0x8000:
         return value - 0x10000
     return value
+
 
 def to_unsigned_16(value: int) -> int:
     """Convert any integer to an unsigned 16-bit integer (0 .. 65535). Use for PC and memory addresses."""
     return value & MASK_16
+
+
+
+to_u16 = to_unsigned_16
 
 
 # ==========================================
@@ -21,11 +30,14 @@ def to_unsigned_16(value: int) -> int:
 def add16(a: int, b: int) -> int:
     return to_signed_16(a + b)
 
+
 def sub16(a: int, b: int) -> int:
     return to_signed_16(a - b)
 
+
 def mul16(a: int, b: int) -> int:
     return to_signed_16(a * b)
+
 
 def nor16(a: int, b: int) -> int:
     return to_signed_16(~(to_unsigned_16(a) | to_unsigned_16(b)))
@@ -41,11 +53,13 @@ def compute_effective_address(base: int, offset: int) -> int:
         raise ValueError(f"Offset {offset} out of range for signed 5-bit value.")
     return to_unsigned_16(base + offset)
 
+
 def compute_branch_target(pc: int, offset: int) -> int:
     """Compute target address for BEQ instruction. Returns unsigned 16-bit address."""
     if not (-64 <= offset <= 63):
         raise ValueError(f"Offset {offset} out of range for signed 7-bit value.")
     return to_unsigned_16(pc + 1 + offset)
+
 
 def validate_call_immediate(imm: int) -> int:
     """Validate immediate value for CALL instruction. Returns signed 7-bit value."""
@@ -54,12 +68,17 @@ def validate_call_immediate(imm: int) -> int:
     return imm
 
 
+# Alias expected by engine.py
+validate_call_imm = validate_call_immediate
+
+
 # ==========================================
 # REGISTER FILE & REGISTER STATUS TABLE
 # ==========================================
 
 class RegisterFile:
     """Represents the 8 general-purpose registers (R0-R7) and their values."""
+
     def __init__(self) -> None:
         self.registers: list[int] = [0] * 8  # R0-R7 initialized to 0
 
@@ -71,6 +90,8 @@ class RegisterFile:
     def write(self, reg_num: int, value: int) -> None:
         if not (0 <= reg_num <= 7):
             raise ValueError(f"Register number {reg_num} out of range (0-7).")
+        if reg_num == 0:
+            return  # R0 is hardwired to 0 and cannot be modified
         self.registers[reg_num] = to_signed_16(value)
 
     def reset(self) -> None:
@@ -80,21 +101,34 @@ class RegisterFile:
         """Return a dictionary representation of the register file for display."""
         return {f"R{i}": self.registers[i] for i in range(8)}
 
+
 class RegisterStatusTable:
     """Tracks the status of each register (which ROB entry will write to it)."""
+
     def __init__(self) -> None:
         self.status: list[Optional[int]] = [None] * 8  # None means register is free
 
-    def set_status(self, reg_num: int, rob_id: Optional[int]) -> None:
+    def set(self, reg_num: int, rob_id: Optional[int]) -> None:
         if not (0 <= reg_num <= 7):
             raise ValueError(f"Register number {reg_num} out of range (0-7).")
         if reg_num != 0:
             self.status[reg_num] = rob_id
 
-    def get_status(self, reg_num: int) -> Optional[int]:
+    def get(self, reg_num: int) -> Optional[int]:
         if not (0 <= reg_num <= 7):
             raise ValueError(f"Register number {reg_num} out of range (0-7).")
         return None if reg_num == 0 else self.status[reg_num]
+
+    def clear_if_matches(self, reg_num: int, rob_id: int) -> None:
+        """Clear register status only if it still points to the committing ROB entry."""
+        if not (0 <= reg_num <= 7):
+            raise ValueError(f"Register number {reg_num} out of range (0-7).")
+        if reg_num != 0 and self.status[reg_num] == rob_id:
+            self.status[reg_num] = None
+
+    # Backward-compatible aliases
+    set_status = set
+    get_status = get
 
     def reset(self) -> None:
         self.status = [None] * 8
@@ -104,13 +138,13 @@ class RegisterStatusTable:
         return {f"R{i}": self.status[i] for i in range(8)}
 
 
-
 # ==========================================
 # MEMORY (16-bit Word-Addressable, 128 KB)
 # ==========================================
 
 class Memory:
     """Represents a 128 KB memory, word-addressable (16-bit words)."""
+
     def __init__(self) -> None:
         self.memory: dict[int, int] = {}  # Only store non-zero values for efficiency
 
@@ -120,7 +154,7 @@ class Memory:
             if not (0 <= to_unsigned_16(address) < 65536):
                 raise ValueError(f"Memory address {address} out of range (0-65535).")
             self.memory[to_unsigned_16(address)] = to_signed_16(value)
-        
+
     def read(self, address: int) -> int:
         if not (0 <= to_unsigned_16(address) < 65536):
             raise ValueError(f"Memory address {address} out of range (0-65535).")
@@ -142,6 +176,7 @@ class Memory:
 # ==========================================
 # RESERVATION STATIONS
 # ==========================================
+
 OPCODE_TO_UNIT: dict[str, str] = {
     "ADD": "ADD/SUB",
     "SUB": "ADD/SUB",
@@ -167,10 +202,11 @@ UNIT_EXEC_LATENCY: dict[str, int] = {
     "MUL": 12,
 }
 
+
 @dataclass
 class ReservationStation:
-    name: str                      # e.g., "LOAD1", "ADD1", "MUL1"
-    unit_type: str                 # e.g., "LOAD", "STORE", "BEQ
+    name: str                      # e.g., "LOAD1", "ADD/SUB1", "MUL1"
+    unit_type: str                 # e.g., "LOAD", "STORE", "BEQ"
     busy: bool = False
     op: Optional[str] = None
     vj: Optional[int] = None
@@ -184,16 +220,19 @@ class ReservationStation:
     inst_id: Optional[int] = None
     remaining_cycles: int = 0
     exec_started: bool = False
-    exec_completed: bool = False
+    exec_finished: bool = False
     result: Optional[int] = None
 
-    def is_ready(self) -> bool:
-        """Check if the reservation station is ready to execute (both operands available, or only qj in case of STORE)."""
-        if self.busy or self.exec_completed:
+    def is_ready_to_execute(self) -> bool:
+        """Check if the reservation station is ready to execute (both operands available, or only qj for STORE)."""
+        if not self.busy or self.exec_finished:
             return False
         if self.unit_type == "STORE":
             return self.qj is None
-        return self.qk is None and self.qj is None
+        return self.qj is None and self.qk is None
+
+    # Backward-compatible alias
+    is_ready = is_ready_to_execute
 
     def clear(self) -> None:
         """Reset the reservation station to its initial state."""
@@ -210,7 +249,7 @@ class ReservationStation:
         self.inst_id = None
         self.remaining_cycles = 0
         self.exec_started = False
-        self.exec_completed = False
+        self.exec_finished = False
         self.result = None
 
     def to_snapshot(self) -> RSEntrySnapshot:
@@ -226,32 +265,34 @@ class ReservationStation:
             qk=self.qk,
             address=self.address,
             rob_id=self.rob_id,
-            remaining_cycles=self.remaining_cycles
+            remaining_cycles=self.remaining_cycles,
         )
 
-    def create_reservation_stations() -> list[ReservationStation]:
-        """Create a list of reservation stations based on the unit types and counts."""
-        stations: list[ReservationStation] = []
-        unit_counts: dict[str, int] = {
-            "LOAD": 2,
-            "STORE": 1,
-            "BEQ": 2,
-            "CALL/RET": 1,
-            "ADD/SUB": 2,
-            "NOR": 1,
-            "MUL": 1,
-        }
 
-        for unit_type, count in unit_counts.items():
-            for i in range(1, count + 1):
-                rs_name = f"{unit_type}{i}"
-                stations.append(ReservationStation(name=rs_name, unit_type=unit_type))
-        return stations
+def create_reservation_stations() -> list[ReservationStation]:
+    """Create the default list of reservation stations based on the ISA unit counts."""
+    stations: list[ReservationStation] = []
+    unit_counts: dict[str, int] = {
+        "LOAD": 2,
+        "STORE": 1,
+        "BEQ": 2,
+        "CALL/RET": 1,
+        "ADD/SUB": 2,
+        "NOR": 1,
+        "MUL": 1,
+    }
+
+    for unit_type, count in unit_counts.items():
+        for i in range(1, count + 1):
+            rs_name = f"{unit_type}{i}"
+            stations.append(ReservationStation(name=rs_name, unit_type=unit_type))
+    return stations
 
 
 # ==========================================
 # REORDER BUFFER (8-Entry Circular Buffer)
 # ==========================================
+
 @dataclass
 class ROBEntry:
     entry_id: int  # 1..8
