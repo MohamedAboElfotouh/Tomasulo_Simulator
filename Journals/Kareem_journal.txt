@@ -1,0 +1,19 @@
+Journal - Kareem (GUI & Docs Lead: Bonus 2 educational GUI, results dashboard, packaging)
+
+Dec 6, 7:20AM: Reviewed the project description, the team task split and the models.py
+contracts (SimulatorSnapshot / SimulatorAPI) that the GUI must bind to.
+Dec 6, 7:25AM: Wrote the GUI requirements specification (docs/GUI_REQUIREMENTS.md) with
+an ID and a test for every requirement. Used an AI assistant (Claude); prompts recorded
+for the report's AI-usage section.
+Dec 6, 7:30AM: Implemented gui_model.py (view-model: session with cycle history,
+step back, go to cycle, table formatting, flushed-instruction detection, results export)
+with AI assistance; reviewed every function.
+Dec 6, 7:40AM: Implemented gui_app.py (Tkinter window: editors, toolbar, reservation
+station / ROB / register / memory / program views, change highlighting, results
+dashboard, auto-play, shortcuts). Checked screenshots and fixed clipped columns and a
+false "program edited" warning.
+Dec 6, 7:50AM: Wrote the unit, smoke, integration and regression GUI tests; they found
+a bug (Step stayed enabled at the cycle limit), which I fixed.
+Dec 6, 8:00AM: Wrote tools/package_submission.py (structure checker and zip builder)
+with tests, readme.txt, the report template and the system test plan (to be executed
+after integration is frozen).
