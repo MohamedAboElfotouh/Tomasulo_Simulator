@@ -1,0 +1,6 @@
+Journal - Moustafa Fayed
+
+Dec 5, 7:00 pm: Added missing exports in hardware.py
+Dec 5. 7:10 pm: Added 16 bit truncation when checking value & 0x8000
+Dec 5: 7:18 pm: Fixed readiness logic by inverting readiness guard, implementing parser with two pass [BONUS 5]
+Dec 5, 8:03 pm: Created a parser and hardware test with bonus 5 unit tests
