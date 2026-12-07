@@ -1,6 +1,6 @@
 # femTomas: System Test Results
 
-Run: 2026-12-07 11:52 on Linux 6.18.44-fc-v1300, Python 3.12.3, via `tools/run_system_tests.py` (drives the real GUI window).
+Run: 2026-12-07 12:13 on Linux 6.18.44-fc-v1300, Python 3.12.3, via `tools/run_system_tests.py` (drives the real GUI window).
 
 **20 pass, 1 fail, 1 blocked, 3 manual.** Cases are defined in SYSTEM_TEST_PLAN.md.
 
@@ -21,8 +21,8 @@ Run: 2026-12-07 11:52 on Linux 6.18.44-fc-v1300, Python 3.12.3, via `tools/run_s
 | SYS-C3 | PASS | memory[9] appears exactly at STORE commit cycle 8 |
 | SYS-C4 | PASS | back 5, go to 0, run to end: views identical to first pass |
 | SYS-C5 | PASS | auto-play at fastest speed stops at FINISHED (slow speed: MANUAL visual check) |
-| SYS-D1 | PASS | warning after 10000 cycles (0.6 s), GUI responsive |
-| SYS-D2 | PASS | 150 instructions, 404 cycles, 0.05 s |
+| SYS-D1 | PASS | warning after 10000 cycles (0.8 s), GUI responsive |
+| SYS-D2 | PASS | 150 instructions, 404 cycles, 0.03 s |
 | SYS-D3 | PASS | edit detected, Step reloaded, no state leaked |
 | SYS-D4 | PASS | 1100x700: toolbar and cycle label still shown (visual check: MANUAL) |
 | SYS-D5 | MANUAL | fresh clone on a second Windows PC following readme.txt only |

@@ -8,9 +8,12 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 _TOOL = Path(__file__).resolve().parent.parent / "tools" / "package_submission.py"
-_spec = importlib.util.spec_from_file_location("package_submission", _TOOL)
-pkg = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(pkg)
+if _TOOL.is_file():
+    _spec = importlib.util.spec_from_file_location("package_submission", _TOOL)
+    pkg = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(pkg)
+else:   # the submitted zip has no tools/ folder; the packager only matters in the repository
+    raise unittest.SkipTest("tools/package_submission.py not present (submission copy)")
 
 
 def make_repo(root: Path, *, programs=3, journals=3, report="Report.pdf", readme="Names: A 1, B 2, C 3\n"):

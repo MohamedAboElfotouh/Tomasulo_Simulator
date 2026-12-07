@@ -23,8 +23,9 @@ installers (on Linux: sudo apt install python3-tk). No other packages are needed
   GUI:    double-click  Source Code\run_gui.bat
           or:           cd "Source Code"  then  python gui_app.py
   Tests:  cd "Source Code"  then  python -m unittest
-  System test (drives the GUI):  python tools/run_system_tests.py
-  Package check / build:         python tools/package_submission.py --check
+  (In the git repository only, not in the submitted zip:
+   python tools/run_system_tests.py         runs the system test through the GUI
+   python tools/package_submission.py       checks the structure and builds the zip)
 
 Quick start: Examples menu > pick a program from Test/ > Step (F10), Back (F9) or Run to end (F5).
 Test/ holds 3 programs (all 9 instructions, a loop, CALL/RET), each with its data file
