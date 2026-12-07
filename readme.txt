@@ -3,7 +3,7 @@ femTomas - Tomasulo Algorithm Simulator (CSCE 3301, Fall 2026, Project 2)
 
 TEAM
 ----
-<NAME 1>   <ID 1>   Core engine: Tomasulo backend and metrics
+Mohmed AboElfotouh   <900248219>   Core engine: Tomasulo backend and metrics
 <NAME 2>   <ID 2>   Parser (Bonus 5) and testing
 <NAME 3>   <ID 3>   Educational GUI (Bonus 2) and packaging
 
@@ -45,6 +45,9 @@ ASSUMPTIONS
 - CALL label is a 7-bit signed PC-relative offset; R1 receives PC+1.
 - Misprediction % = mispredicted conditional branches / committed conditional branches.
   CALL/RET are not counted as conditional branches.
+- Branch offset size was not specified by the project description PDF so, we assumed it'd be a
+  signed 7-bit offset, similar to its size in the Ridiculously Simple Computer ISA, which is
+  included in the root directory in our project.
 - <ADD ANY FURTHER ENGINE / PARSER ASSUMPTIONS HERE>
 
 WHAT WORKS
@@ -55,3 +58,4 @@ KNOWN ISSUES / LIMITATIONS
 --------------------------
 <FILL IN AFTER THE SYSTEM TEST>
 - The GUI stops a run after 10,000 cycles to protect against infinite loops.
+
