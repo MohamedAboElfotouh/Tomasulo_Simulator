@@ -127,6 +127,12 @@ class TestSessionInput(unittest.TestCase):
                 self.assertEqual((cm.exception.pane, cm.exception.line), (pane, line))
                 self.assertTrue(str(cm.exception))
 
+    def test_start_address_hint_from_header_comment(self):
+        self.assertEqual(gm.start_address_hint("; Program 3\n; start: 100\nLOAD R1, 0(R0)\n"), "100")
+        self.assertEqual(gm.start_address_hint("// Start address = 0x40\nRET\n"), "0x40")
+        self.assertIsNone(gm.start_address_hint("LOAD R1, 0(R0)\n"))
+        self.assertIsNone(gm.start_address_hint("; restart: 9\n"))
+
     def test_start_address_formats(self):
         self.assertEqual(gm.parse_start_address(""), 0)
         self.assertEqual(gm.parse_start_address(" 100 "), 100)
@@ -156,8 +162,9 @@ class TestSessionNavigation(unittest.TestCase):
         self.assertEqual(s.current.cycle, 3)
         self.assertEqual(s.previous.cycle, 2)
         s.step(); s.step()
-        self.assertIs(s.current, snap5)                  # replayed from history
-        self.assertEqual(len(s.history), 6)
+        self.assertEqual(gm.timing_rows(s.current), gm.timing_rows(snap5))   # replayed from history
+        self.assertEqual(gm.rob_rows(s.current), gm.rob_rows(snap5))
+        self.assertEqual(len(s.history), 6)                                # nothing re-simulated
 
     def test_history_is_frozen_per_cycle(self):
         # Regression: engine snapshots share timing objects across cycles; the
@@ -199,6 +206,21 @@ class TestSessionNavigation(unittest.TestCase):
         s.reset()
         self.assertEqual((s.current.cycle, len(s.history), s.can_step_back), (0, 1, False))
         self.assertEqual(s.current.memory, {0: 6, 1: 3})
+
+    def test_long_run_history_is_linear_in_time_and_memory(self):
+        # Regression (system test SYS-D1): deep-copying the growing timing table every
+        # cycle made a 10,000-cycle run take ~2 minutes. History now shares final rows.
+        import time
+        s = gm.Session()
+        s.load("L: BEQ R0, R0, L\n")
+        t0 = time.perf_counter()
+        s.run_to_end()
+        self.assertLess(time.perf_counter() - t0, 5.0)
+        self.assertEqual(s.current.cycle, gm.DEFAULT_MAX_CYCLES)
+        self.assertLess(max(len(f.tail) for f in s.history), 20)
+        s.goto_cycle(37)
+        self.assertEqual(len(gm.timing_rows(s.current)), len(s.current.instruction_log))
+        self.assertTrue(all(int(r[3]) <= 37 for r in gm.timing_rows(s.current)))
 
     def test_cycle_limit_for_infinite_loop(self):
         s = gm.Session(max_cycles=150)

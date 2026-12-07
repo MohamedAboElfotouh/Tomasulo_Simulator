@@ -1,0 +1,29 @@
+Program 3: CALL/RET and deep flush (start address 100): expected results
+========================================================================
+
+#   PC    Instruction               Issue Exec start Exec end Write Commit Status
+--- ----- ------------------------- ----- ---------- -------- ----- ------ ---------
+1   100   LOAD  R2, 10(R0)          1     2          5        6     7      Committed
+2   101   LOAD  R3, 11(R0)          2     3          6        7     8      Committed
+3   102   CALL  COMPUTE             3     4          4        5     9      Committed
+4   106   SUB   R4, R2, R3          9     10         11       12    13     Committed
+5   107   NOR   R5, R4, R0          10    13         13       14    15     Committed
+6   108   RET                       11    12         12       13    16     Committed
+7   103   STORE R4, 12(R0)          16    17         18       19    21     Committed
+8   104   BEQ   R0, R0, DONE        17    18         18       19    22     Committed
+9   105   ADD   R7, R2, R3          18    19         20       21           Flushed
+10  106   SUB   R4, R2, R3          19    20         21                    Flushed
+11  107   NOR   R5, R4, R0          20                                     Flushed
+12  108   RET                       21                                     Flushed
+13  109   ADD   R6, R4, R5          23    24         25       26    27     Committed
+
+Total cycles            : 27
+Instructions committed  : 9
+IPC                     : 0.3333
+Conditional branches    : 1
+Mispredictions          : 1
+Misprediction %         : 100.00 %
+Instructions flushed    : 4
+
+The timing table above was hand-traced by Moustafa Fayed and is checked cycle by cycle in
+Source Code/test_parser_and_integration.py and by system test SYS-B1.

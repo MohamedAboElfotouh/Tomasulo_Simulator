@@ -17,7 +17,7 @@ Test files: `GM` test_gui_model.py, `GS` test_gui_smoke.py, `GI` test_gui_integr
 | A-1 | GUI reads simulator state only through `SimulatorSnapshot` and drives it only through `SimulatorAPI` (`load_program`, `step`, `reset`). | T, M | code review; GI.test_every_table_matches_engine_snapshot_each_cycle |
 | A-2 | Program input goes through the parser's public functions (`parse_assembly`, `parse_memory_text`). | T | GM.TestSessionInput |
 | A-3 | Standard library only (tkinter), so the demo machine needs no installs. | D | GS.test_modules_import |
-| A-4 | All display logic sits in `gui_model.py` with no Tk dependency, so it is unit-testable without a screen. | D | GM (22 tests, no display) |
+| A-4 | All display logic sits in `gui_model.py` with no Tk dependency, so it is unit-testable without a screen. | D | GM (23 tests, no display) |
 
 ## 2. Input (Bonus 2, simulator inputs)
 
@@ -39,8 +39,9 @@ Test files: `GM` test_gui_model.py, `GS` test_gui_smoke.py, `GI` test_gui_integr
 | C-3 | Step back (F9) and jump to any cycle; replayed cycles come from history, are not re-simulated, and show exactly what that cycle showed originally. | D | GM.test_step_back_and_replay_do_not_resimulate, GM.test_history_is_frozen_per_cycle |
 | C-4 | Reset returns to cycle 0 with the initial memory. | P | GM.test_reset |
 | C-5 | Auto-play with adjustable speed; stops by itself at the end. | D | GI.test_autoplay_runs_to_completion_and_stops |
-| C-6 | Non-terminating programs stop at a cycle limit (10,000) with a warning; the GUI never freezes. | D | GM.test_cycle_limit_for_infinite_loop, GI.test_infinite_loop_warns_instead_of_freezing |
+| C-6 | Non-terminating programs stop at a cycle limit (10,000) with a warning; the GUI never freezes. A 10,000-cycle run finishes in under 5 s (measured 0.6 s), and history memory grows linearly. | D | GM.test_cycle_limit_for_infinite_loop, GM.test_long_run_history_is_linear_in_time_and_memory, GI.test_infinite_loop_warns_instead_of_freezing, SYS-D1 |
 | C-7 | Buttons are disabled when their action is impossible (no program, at cycle 0, finished). | D | GS.test_window_opens_empty, GI tests |
+| C-8 | Every control is visible at the minimum window size of 1100x700 (two-row toolbar). | D | SYS-D4 |
 
 ## 4. Live state views (Bonus 2: "monitor the internals of the processor")
 
@@ -70,6 +71,7 @@ Test files: `GM` test_gui_model.py, `GS` test_gui_smoke.py, `GI` test_gui_integr
 |---|---|---|---|
 | PK-1 | The archive contains exactly `readme.txt`, `Journals/`, `Source Code/`, `Test/` and the report file. | P (-5 % if wrong) | PK.test_valid_repo_builds_required_layout |
 | PK-2 | Build artefacts (`__pycache__`, `.pyc`, `.idea`, `.git`) are excluded. | D | PK.test_valid_repo_builds_required_layout |
-| PK-3 | The checker blocks the build when: readme placeholders remain, there is no journal, there are fewer than 3 test programs, or there is no report. It warns when journals number fewer than 3 or the report is still Markdown. | P | PK.test_check_reports_each_problem, PK.test_warnings_do_not_block |
+| PK-3 | The checker blocks the build when: readme placeholders remain, there is no journal, there are fewer than 3 test programs, there is no report, or the Word report still contains [TODO] markers. It warns when journals number fewer than 3 or the report is still Markdown. | P | PK.test_check_reports_each_problem, PK.test_warnings_do_not_block |
 | PK-4 | readme.txt contains names, IDs and release notes (assumptions, what works, known issues). | P | PK placeholder check, SYS-E2 |
-| PK-5 | The report template covers every required section, including a step-by-step user guide with screenshot slots. | P | SYS-E4 |
+| PK-5 | The report (Report/Report.docx) covers every required section, including a step-by-step user guide with GUI screenshots. | P | SYS-E4 |
+| PK-6 | The system test plan can be re-run automatically through the real GUI and writes SYSTEM_TEST_RESULTS.md. | D | tools/run_system_tests.py |

@@ -4,8 +4,8 @@ femTomas - Tomasulo Algorithm Simulator (CSCE 3301, Fall 2026, Project 2)
 TEAM
 ----
 Mohmed AboElfotouh   <900248219>   Core engine: Tomasulo backend and metrics
-<NAME 2>   <ID 2>   Parser (Bonus 5) and testing
-<NAME 3>   <ID 3>   Educational GUI (Bonus 2) and packaging
+Moustafa Fayed       900233780     Parser (Bonus 5) and testing
+Kareem Abdellatif    900242868     Educational GUI (Bonus 2), packaging and report
 
 BONUS FEATURES
 --------------
@@ -23,8 +23,12 @@ installers (on Linux: sudo apt install python3-tk). No other packages are needed
   GUI:    double-click  Source Code\run_gui.bat
           or:           cd "Source Code"  then  python gui_app.py
   Tests:  cd "Source Code"  then  python -m unittest
+  System test (drives the GUI):  python tools/run_system_tests.py
+  Package check / build:         python tools/package_submission.py --check
 
-Quick start: Examples menu > pick a program > Step (F10), Back (F9) or Run to end (F5).
+Quick start: Examples menu > pick a program from Test/ > Step (F10), Back (F9) or Run to end (F5).
+Test/ holds 3 programs (all 9 instructions, a loop, CALL/RET), each with its data file
+(*_mem.txt) and hand-traced expected results (*_expected.out).
 See the user guide in the report for a full walkthrough.
 
 INPUT FORMATS
@@ -33,6 +37,8 @@ Program:        one instruction per line, labels end with ':' and comments start
                 ';', '#' or '//'. Example:  LOOP: ADD R3, R3, R1   ; accumulate
 Initial memory: one "address: value" pair per line, decimal or 0x hex, e.g.  10: 5
 Start address:  entered in the GUI toolbar (decimal or 0x hex).
+Numbers:        decimal or 0x hex; decimal numbers must not have leading zeros
+                (write 10, not 010).
 
 ASSUMPTIONS
 -----------
@@ -48,14 +54,30 @@ ASSUMPTIONS
 - Branch offset size was not specified by the project description PDF so, we assumed it'd be a
   signed 7-bit offset, similar to its size in the Ridiculously Simple Computer ISA, which is
   included in the root directory in our project.
-- <ADD ANY FURTHER ENGINE / PARSER ASSUMPTIONS HERE>
 
 WHAT WORKS
 ----------
-<FILL IN AFTER THE SYSTEM TEST (Source Code/docs/SYSTEM_TEST_PLAN.md)>
+All results below are from the system test run on Dec 7 (Source Code/docs/SYSTEM_TEST_RESULTS.md)
+and 58 automated unit/integration/regression tests, all passing.
+- All 9 instructions, labels, signed offsets, start addresses other than 0, and initial memory,
+  typed in or loaded from files. Invalid input is reported with its line number.
+- Full Tomasulo with ROB speculation: the timing tables of the three hand-traced programs match
+  cycle by cycle; committed results match an in-order reference model on 1,000+ random programs.
+- GUI: run to end, step forward/back, go to cycle, auto-play; live reservation stations, ROB,
+  register status, registers, memory and program listing with per-cycle change highlighting;
+  results dashboard with timing table, total cycles, IPC and misprediction %; export to text.
+- A 10,000-cycle run (infinite-loop guard) completes in under 1 second.
 
 KNOWN ISSUES / LIMITATIONS
 --------------------------
-<FILL IN AFTER THE SYSTEM TEST>
 - The GUI stops a run after 10,000 cycles to protect against infinite loops.
+- After CALL or RET, issue waits until the CALL/RET commits; the target instruction can issue
+  in the same cycle as that commit, while after a mispredicted BEQ issue resumes one cycle
+  after the commit.
+- A STORE whose data operand arrives on the CDB in the cycle it could start its address
+  calculation starts one cycle later than necessary.
+- No store-to-load forwarding: a LOAD to the same address as an older STORE waits until that
+  STORE commits.
+- Engine snapshots share timing-table objects between cycles; the GUI copies them so its
+  history stays correct.
 

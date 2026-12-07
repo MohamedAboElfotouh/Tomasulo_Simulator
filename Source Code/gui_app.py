@@ -85,17 +85,22 @@ class SimulatorApp:
 
     # ---------------- layout ----------------
     def _build_toolbar(self) -> None:
-        bar = ttk.Frame(self.root, padding=(6, 6))
-        bar.pack(fill="x")
+        # Two rows so everything fits the 1100 px minimum width:
+        # row 1 = input and files, row 2 = simulation control.
+        top = ttk.Frame(self.root, padding=(6, 6, 6, 2))
+        top.pack(fill="x")
+        ctl = ttk.Frame(self.root, padding=(6, 0, 6, 6))
+        ctl.pack(fill="x")
+        bar = top
         self.btn = {}
 
-        def button(key, text, cmd, tip_key=None):
+        def button(key, text, cmd):
             b = ttk.Button(bar, text=text, command=cmd)
             b.pack(side="left", padx=2)
             self.btn[key] = b
 
-        button("open", "Open program", self.open_program)
-        button("openmem", "Open memory", self.open_memory)
+        button("open", "Open program...", self.open_program)
+        button("openmem", "Open memory...", self.open_memory)
         if TEST_DIR.is_dir():
             mb = ttk.Menubutton(bar, text="Examples")
             menu = tk.Menu(mb, tearoff=False)
@@ -110,6 +115,8 @@ class SimulatorApp:
         ttk.Entry(bar, textvariable=self.start_var, width=7).pack(side="left", padx=(2, 4))
         button("load", "Load", self.load)
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=6)
+        button("export", "Export results...", self.export_results)
+        bar = ctl
         button("reset", "Reset", self.reset)
         button("back", "< Back", self.step_back)
         button("step", "Step >", self.step)
@@ -119,12 +126,13 @@ class SimulatorApp:
         self.speed = tk.IntVar(value=400)
         ttk.Scale(bar, from_=1000, to=50, variable=self.speed, length=90).pack(side="left")
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=6)
-        ttk.Label(bar, text="Cycle:").pack(side="left")
+        ttk.Label(bar, text="Go to cycle:").pack(side="left")
         self.goto_var = tk.StringVar()
         goto = ttk.Entry(bar, textvariable=self.goto_var, width=6)
         goto.pack(side="left", padx=2)
         goto.bind("<Return>", lambda e: self.goto_cycle())
-        button("export", "Export...", self.export_results)
+        ttk.Label(bar, text="   F10 step   F9 back   F5 run   Ctrl+Enter load",
+                  foreground="#5F6368").pack(side="left", padx=8)
 
     def _build_input_pane(self, master) -> ttk.Frame:
         frame = ttk.Frame(master, padding=(0, 0, 4, 0))
@@ -304,7 +312,11 @@ class SimulatorApp:
         path = path or filedialog.askopenfilename(title="Open assembly program", filetypes=ASM_TYPES,
                                                   initialdir=TEST_DIR if TEST_DIR.is_dir() else None)
         if path:
-            _set_text(self.asm_text, Path(path).read_text(encoding="utf-8"))
+            text = Path(path).read_text(encoding="utf-8")
+            _set_text(self.asm_text, text)
+            hint = gm.start_address_hint(text)
+            if hint is not None:
+                self.start_var.set(hint)
             self.status.config(text=f"Opened {Path(path).name}. Press Load.")
 
     def open_memory(self, path: Optional[str] = None) -> None:

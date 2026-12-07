@@ -8,8 +8,8 @@ Talks to the rest of the system ONLY through public contracts:
 """
 from __future__ import annotations
 
-import copy
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from engine import TomasuloEngine
@@ -165,13 +165,34 @@ def results_report(snap: SimulatorSnapshot, title: str = "femTomas simulation re
 # ==========================================
 
 @dataclass
+class _Frame:
+    """One cycle of history. Final timing rows (committed or flushed) never change again,
+    so every frame shares them through Session._final; a frame stores only how many of
+    them it sees (`prefix`) plus copies of the rows still in flight (`tail`, at most a
+    few). This keeps history O(cycles) in time and memory instead of O(cycles^2)."""
+    snap: SimulatorSnapshot          # instruction_log emptied; rebuilt on demand
+    prefix: int
+    tail: list[InstructionTiming]
+
+    @property
+    def cycle(self) -> int:
+        return self.snap.cycle
+
+    @property
+    def is_finished(self) -> bool:
+        return self.snap.is_finished
+
+
+@dataclass
 class Session:
     """Owns one engine run and its full per-cycle history (so the user can step back)."""
     engine: TomasuloEngine = field(default_factory=TomasuloEngine)
     program: Optional[Program] = None
-    history: list[SimulatorSnapshot] = field(default_factory=list)
+    history: list[_Frame] = field(default_factory=list)
     index: int = 0
     max_cycles: int = DEFAULT_MAX_CYCLES
+    _final: list[InstructionTiming] = field(default_factory=list, repr=False)
+    _cache: dict[int, SimulatorSnapshot] = field(default_factory=dict, repr=False)
 
     # ----- input -----
     def load(self, asm_text: str, mem_text: str = "", start_text: str = "0") -> SimulatorSnapshot:
@@ -203,11 +224,11 @@ class Session:
     # ----- navigation -----
     @property
     def current(self) -> SimulatorSnapshot:
-        return self.history[self.index]
+        return self._snapshot_at(self.index)
 
     @property
     def previous(self) -> Optional[SimulatorSnapshot]:
-        return self.history[self.index - 1] if self.index > 0 else None
+        return self._snapshot_at(self.index - 1) if self.index > 0 else None
 
     @property
     def can_step_back(self) -> bool:
@@ -222,15 +243,14 @@ class Session:
 
     @property
     def hit_cycle_limit(self) -> bool:
-        return self.loaded and not self.current.is_finished and self.current.cycle >= self.max_cycles
+        if not self.loaded:
+            return False
+        frame = self.history[self.index]
+        return not frame.is_finished and frame.cycle >= self.max_cycles
 
     def step(self) -> SimulatorSnapshot:
         self._require_loaded()
-        if self.index < len(self.history) - 1:          # replay already-simulated cycle
-            self.index += 1
-        elif not self.current.is_finished and self.current.cycle < self.max_cycles:
-            self.history.append(copy.deepcopy(self.engine.step()))
-            self.index += 1
+        self._advance()
         return self.current
 
     def step_back(self) -> SimulatorSnapshot:
@@ -242,16 +262,16 @@ class Session:
     def run_to_end(self) -> SimulatorSnapshot:
         self._require_loaded()
         self.index = len(self.history) - 1
-        while not self.current.is_finished and self.current.cycle < self.max_cycles:
-            self.step()
+        while self._advance():
+            pass
         return self.current
 
     def goto_cycle(self, cycle: int) -> SimulatorSnapshot:
         self._require_loaded()
         cycle = max(0, cycle)
-        while len(self.history) - 1 < cycle and self.can_step_forward:
-            self.index = len(self.history) - 1
-            self.step()
+        self.index = len(self.history) - 1
+        while len(self.history) - 1 < cycle and self._advance():
+            pass
         self.index = min(cycle, len(self.history) - 1)
         return self.current
 
@@ -261,15 +281,63 @@ class Session:
         return self.current
 
     # ----- internals -----
+    def _advance(self) -> bool:
+        """Move one cycle forward (replaying history if possible). False if at the end."""
+        if self.index < len(self.history) - 1:
+            self.index += 1
+            return True
+        last = self.history[-1]
+        if last.is_finished or last.cycle >= self.max_cycles:
+            return False
+        self.history.append(self._freeze(self.engine.step()))
+        self.index += 1
+        return True
+
     def _start_history(self, snap: SimulatorSnapshot) -> None:
-        # Deep copies: the engine reuses timing objects between cycles, and a history
-        # entry must keep showing exactly what that cycle looked like.
-        self.history = [copy.deepcopy(snap)]
+        self._final = []
+        self._cache = {}
+        self.history = [self._freeze(snap)]
         self.index = 0
+
+    def _freeze(self, snap: SimulatorSnapshot) -> _Frame:
+        # The engine mutates its timing objects in later cycles, so every row we keep
+        # must be a copy. Rows are appended in issue order and become final once
+        # committed or flushed (no commit and no longer in the ROB).
+        log = snap.instruction_log
+        active = active_inst_ids(snap)
+        i = len(self._final)
+        while i < len(log) and (log[i].commit is not None or log[i].inst_id not in active):
+            self._final.append(replace(log[i]))
+            i += 1
+        return _Frame(snap=replace(snap, instruction_log=[]), prefix=i,
+                      tail=[replace(t) for t in log[i:]])
+
+    def _snapshot_at(self, i: int) -> SimulatorSnapshot:
+        snap = self._cache.get(i)
+        if snap is None:
+            f = self.history[i]
+            snap = replace(f.snap, instruction_log=self._final[:f.prefix] + f.tail)
+            if len(self._cache) > 4:
+                self._cache.clear()
+            self._cache[i] = snap
+        return snap
 
     def _require_loaded(self) -> None:
         if not self.loaded:
             raise InputError("program", "load a program first.")
+
+
+_START_HINT = re.compile(r"^\s*(?:;|#|//)\s*start(?:\s+address)?\s*[:=]\s*(\S+)", re.IGNORECASE)
+
+
+def start_address_hint(asm_text: str) -> Optional[str]:
+    """Start address declared in a program's header comment (e.g. '; start: 100'), if any.
+    Lets example programs in Test/ carry their own start address."""
+    for line in asm_text.splitlines()[:20]:
+        match = _START_HINT.match(line)
+        if match:
+            return match.group(1)
+    return None
 
 
 def parse_start_address(text: str) -> int:

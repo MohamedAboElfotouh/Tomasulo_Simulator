@@ -71,7 +71,25 @@ def check(repo: Path) -> tuple[list[str], list[str]]:
         errors.append("No report found in Report/ (expected .pdf or .docx).")
     elif report.suffix.lower() == ".md":
         warnings.append(f"Report is {report.name}; export it to PDF or Word before submitting.")
+    for docx in sorted((repo / "Report").glob("*.docx")) if (repo / "Report").is_dir() else []:
+        todos = docx_todo_count(docx)
+        if todos:
+            errors.append(f"{docx.name} still has {todos} unfinished TODO marker(s).")
+        if report is not None and report.suffix.lower() == ".pdf" and report.stat().st_mtime < docx.stat().st_mtime:
+            warnings.append(f"{report.name} is older than {docx.name}; export the PDF again.")
     return errors, warnings
+
+
+def docx_todo_count(path: Path) -> int:
+    """Count '[TODO' markers in a Word file's text (word/document.xml)."""
+    import re
+    try:
+        with zipfile.ZipFile(path) as zf:
+            xml = zf.read("word/document.xml").decode("utf-8", errors="replace")
+    except (zipfile.BadZipFile, KeyError):
+        return 0
+    text = re.sub(r"<[^>]+>", "", xml)
+    return text.count("[TODO")
 
 
 def _files_under(folder: Path):

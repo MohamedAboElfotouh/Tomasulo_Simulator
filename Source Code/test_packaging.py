@@ -85,6 +85,18 @@ class TestPackaging(unittest.TestCase):
         self.assertIn("every member needs one", text)
         self.assertIn("export it to PDF", text)
 
+    def test_report_docx_with_todo_blocks_build(self):
+        make_repo(self.repo, report="Report.docx")
+        docx = self.repo / "Report" / "Report.docx"
+        with zipfile.ZipFile(docx, "w") as zf:
+            zf.writestr("word/document.xml", "<w:t>Intro</w:t><w:t>[TODO: engine]</w:t><w:t>[TO</w:t><w:t>DO x]</w:t>")
+        code, text = self.run_main("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("2 unfinished TODO marker(s)", text)
+        with zipfile.ZipFile(docx, "w") as zf:
+            zf.writestr("word/document.xml", "<w:t>Finished report</w:t>")
+        self.assertEqual(self.run_main("--check")[0], 0)
+
     def test_program_detection_ignores_memory_files(self):
         self.assertTrue(pkg.is_program_file(Path("a.asm")))
         self.assertTrue(pkg.is_program_file(Path("loop.txt")))

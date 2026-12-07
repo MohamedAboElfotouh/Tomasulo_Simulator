@@ -142,6 +142,10 @@ class TestInputHandling(GuiTestCase):
             self.app.export_results(str(out))
             self.assertEqual(out.read_text(encoding="utf-8"), gm.results_report(self.app.session.current))
             self.assertEqual(self.gui_app._companion_memory_file(d / "loop.asm"), d / "loop_mem.txt")
+            (d / "sub.asm").write_text("; start: 100\nNOR R1, R0, R0\n", encoding="utf-8")
+            self.app.open_example(d / "sub.asm")
+            self.assertEqual(self.app.start_var.get(), "100")
+            self.assertEqual(self.app.session.program.instructions[0].pc, 100)
             self.assertTrue(self.gui_app._is_memory_file(d / "loop_mem.txt"))
 
     def test_infinite_loop_warns_instead_of_freezing(self):

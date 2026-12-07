@@ -1,0 +1,24 @@
+Program 1: ALU and memory hazards (start address 0): expected results
+=====================================================================
+
+#   PC    Instruction               Issue Exec start Exec end Write Commit Status
+--- ----- ------------------------- ----- ---------- -------- ----- ------ ---------
+1   0     LOAD  R1, 0(R0)           1     2          5        6     7      Committed
+2   1     LOAD  R2, 1(R0)           2     3          6        7     8      Committed
+3   2     MUL   R3, R1, R2          3     8          19       20    21     Committed
+4   3     SUB   R4, R1, R2          4     8          9        10    22     Committed
+5   4     NOR   R1, R4, R0          5     11         11       12    23     Committed
+6   5     ADD   R4, R2, R2          6     8          9        11    24     Committed
+7   6     STORE R4, 2(R0)           7     8          9        12    26     Committed
+8   7     LOAD  R5, 2(R0)           8     9          27       28    29     Committed
+
+Total cycles            : 29
+Instructions committed  : 8
+IPC                     : 0.2759
+Conditional branches    : 0
+Mispredictions          : 0
+Misprediction %         : n/a (no branches)
+Instructions flushed    : 0
+
+The timing table above was hand-traced by Moustafa Fayed and is checked cycle by cycle in
+Source Code/test_parser_and_integration.py and by system test SYS-B1.
