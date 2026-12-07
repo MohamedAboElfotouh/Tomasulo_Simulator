@@ -170,7 +170,7 @@ class Memory:
 
     def to_dict(self) -> dict[int, int]:
         """Return a dictionary representation of the memory for display."""
-        return {addr: val for addr, val in self.memory.items() if val != 0}
+        return dict(sorted(self.memory.items()))
 
 
 # ==========================================

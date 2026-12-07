@@ -1,0 +1,38 @@
+Journal - Mohamed (Core Engine Lead: interface contracts, hardware models, Tomasulo backend, unit testing)
+
+Dec 5, 8:00PM: Reviewed Project 2 description and organized the 3-member work
+distribution for the core simulator, Bonus 2, and Bonus 5 with AI assistance (Gemini);
+prompts recorded for the report's AI-usage section.
+
+Dec 5, 9:30PM: Defined the shared interface contracts in models.py (Instruction,
+Program, SimulatorSnapshot, SimulatorAPI, and table snapshots) and
+shared them with Moustafa and Kareem to unblock parallel development.
+
+Dec 6, 12:30PM: Implemented hardware.py: 16-bit signed/unsigned arithmetic helpers (ADD,
+SUB, MUL, NOR), RegisterFile (R0 hardwired to 0), RegisterStatusTable, 128 KB
+word-addressable Memory, ReservationStations with required unit counts/latencies, and
+the 8-entry circular ReorderBuffer.
+
+Dec 6, 2:00PM: Cross-checked the RiSC-16 ISA specification and updated hardware.py to
+enforce 7-bit signed offsets (-64 to 63) for BEQ and CALL, and automatic R1 destination
+allocation for CALL in ReorderBuffer.allocate().
+
+Dec 6, 5:00PM: Implemented engine.py (TomasuloEngine) with the 4-stage pipeline in
+reverse order (Commit -> Write -> Execute -> Issue), speculative always-not-taken BEQ
+with ROB flushing and RegisterStatusTable rebuild, CALL/RET handling, LOAD-after-STORE
+conflict stalling, dynamic instruction timing, and performance metrics.
+
+Dec 6, 7:00PM: Cross-checked engine.py against Lecture 18 (Tomasulo with speculation)
+and refined STORE handling so it computes its address once Qj is ready, exposes its
+address immediately to younger LOADs, and writes Vk to the ROB without using the CDB.
+
+Dec 7, 2:30AM: Verified integration with Moustafa's parser.py and
+test_parser_and_integration.py, and updated Memory.to_dict() to return sorted, touched
+memory locations for the GUI.
+
+Dec 7, 3:45AM: Wrote standalone edge-case unit tests in test_engine.py (back-to-back
+branches, flushed speculative CALL, RS/ROB structural stalls, non-conflicting LOAD
+bypass, 16-bit wraparound, and infinite-loop guard).
+
+Dec 7, 4:00AM: Executed the full project test suite (engine, parser, GUI, regression,
+and packaging); all 56 tests passed.
