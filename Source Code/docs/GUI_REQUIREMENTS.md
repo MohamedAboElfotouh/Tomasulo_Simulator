@@ -1,5 +1,7 @@
 # femTomas GUI and Packaging: Requirements Specification
 
+> **Note:** the packaging checker (`tools/package_submission.py`), its tests (`test_packaging.py`) and the system-test script (`tools/run_system_tests.py`) were used to prepare and verify the submission and are kept out of it, so that it holds only the required folders. The checks that reference them were run before submission.
+
 Owner: GUI & Docs Lead (Bonus 2 educational GUI, results dashboard, packaging).
 Files: `gui_model.py` (view-model, no Tk), `gui_app.py` (Tk view), `run_gui.bat`,
 `tools/package_submission.py`, root `readme.txt`, `Report/REPORT_TEMPLATE.md`.

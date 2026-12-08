@@ -24,7 +24,7 @@ the real GUI window. It found two defects in my GUI: a 10,000-cycle run took 113
 copied the whole timing table every cycle) and the toolbar was clipped at the minimum window size.
 Dec 7, 11:40AM: Fixed both (history now shares finished rows: 0.6 s; two-row toolbar) and
 added regression tests. All 58 automated tests pass.
-Dec 7, 11:44AM: Took the GUI screenshots and built Report/Report.docx as the master report:
+Dec 7, 11:44AM: Took the GUI screenshots and built Report.docx as the master report:
 GUI section, testing, results and discussion for the three hand-traced programs, user guide,
 AI-usage section and system test appendix. Added a [TODO] check to the packager.
 Dec 7, 11:47AM: Filled the readme.txt release notes (what works, known issues) from the
@@ -34,3 +34,7 @@ and a loop, and added them to Test/ with their data files and expected results; 
 reads a "; start: 100" header so program 3 loads at the right address. Wrote the engine
 section (2.2) of the report from engine.py and hardware.py for Mohamed, and added the team's
 names and IDs to readme.txt and the report. All 59 automated tests pass.
+Dec 8, 8:10PM: Final review of the whole submission against the project description (with a
+second, independent AI reviewer): tests, GUI on every Test/ program, report and readme. Added
+the speculation interpretation to the readme and report, corrected test counts, and cleaned
+the repository so it holds only the deliverables.

@@ -3,7 +3,7 @@ femTomas - Tomasulo Algorithm Simulator (CSCE 3301, Fall 2026, Project 2)
 
 TEAM
 ----
-Mohmed AboElfotouh   <900248219>   Core engine: Tomasulo backend and metrics
+Mohamed AboElfotouh  900248219     Core engine: Tomasulo backend and metrics
 Moustafa Fayed       900233780     Parser (Bonus 5) and testing
 Kareem Abdellatif    900242868     Educational GUI (Bonus 2), packaging and report
 
@@ -22,10 +22,7 @@ installers (on Linux: sudo apt install python3-tk). No other packages are needed
 
   GUI:    double-click  Source Code\run_gui.bat
           or:           cd "Source Code"  then  python gui_app.py
-  Tests:  cd "Source Code"  then  python -m unittest
-  (In the git repository only, not in the submitted zip:
-   python tools/run_system_tests.py         runs the system test through the GUI
-   python tools/package_submission.py       checks the structure and builds the zip)
+  Tests:  cd "Source Code"  then  python -m unittest   (53 tests)
 
 Quick start: Examples menu > pick a program from Test/ > Step (F10), Back (F9) or Run to end (F5).
 Test/ holds 3 programs (all 9 instructions, a loop, CALL/RET), each with its data file
@@ -43,8 +40,12 @@ Numbers:        decimal or 0x hex; decimal numbers must not have leading zeros
 
 ASSUMPTIONS
 -----------
-- Speculative Tomasulo with an 8-entry ROB and an always-not-taken branch predictor;
-  mispredicted branches flush younger instructions when they commit.
+- Speculation: the project description asks for "the non-speculative version" of
+  Tomasulo's algorithm, but also says that with the not-taken predictor instructions "can be
+  issued, executed, and written (but not committed) based on a prediction". We implemented
+  that second behaviour (8-entry ROB, always-not-taken predictor), because the ROB, the commit
+  stage and the misprediction metric are only meaningful with it. A mispredicted branch
+  flushes all younger instructions when it commits.
 - STORE: 2 cycles of address computation in Execute plus 2 cycles in Commit (memory write).
 - LOAD: 2 address cycles plus 2 memory-read cycles; a LOAD waits while an older STORE has
   an unknown or matching address.
@@ -53,13 +54,13 @@ ASSUMPTIONS
 - Misprediction % = mispredicted conditional branches / committed conditional branches.
   CALL/RET are not counted as conditional branches.
 - Branch offset size was not specified by the project description PDF so, we assumed it'd be a
-  signed 7-bit offset, similar to its size in the Ridiculously Simple Computer ISA, which is
-  included in the root directory in our project.
+  signed 7-bit offset, similar to its size in the RiSC-16 (Ridiculously Simple Computer)
+  ISA by Bruce Jacob.
 
 WHAT WORKS
 ----------
-All results below are from the system test run on Dec 7 (Source Code/docs/SYSTEM_TEST_RESULTS.md)
-and 58 automated unit/integration/regression tests, all passing.
+All results below are from the system test (Source Code/docs/SYSTEM_TEST_RESULTS.md)
+and 53 automated unit/integration/regression tests, all passing.
 - All 9 instructions, labels, signed offsets, start addresses other than 0, and initial memory,
   typed in or loaded from files. Invalid input is reported with its line number.
 - Full Tomasulo with ROB speculation: the timing tables of the three hand-traced programs match

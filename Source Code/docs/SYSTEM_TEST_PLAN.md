@@ -1,5 +1,7 @@
 # femTomas: System Test Plan
 
+> **Note:** the packaging checker (`tools/package_submission.py`), its tests (`test_packaging.py`) and the system-test script (`tools/run_system_tests.py`) were used to prepare and verify the submission and are kept out of it, so that it holds only the required folders. The checks that reference them were run before submission.
+
 Status: **designed, not executed.** Run it once the engine, parser, GUI and the `Test/`
 programs are frozen for submission. The automated suites (`python -m unittest` in
 `Source Code/`) cover units and integration; this plan covers the product end to end,

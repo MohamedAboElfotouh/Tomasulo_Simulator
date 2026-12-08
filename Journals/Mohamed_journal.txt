@@ -39,4 +39,4 @@ and packaging); all 56 tests passed.
 
 Dec 7, 11:55AM: Report section 2.2 (Tomasulo engine: hardware structures, cycle loop,
 memory ordering, speculation, CALL/RET and metrics) was written by Kareem from engine.py
-and hardware.py and added to Report/Report.docx.
+and hardware.py and added to Report.docx.

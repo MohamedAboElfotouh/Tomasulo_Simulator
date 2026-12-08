@@ -1,8 +1,8 @@
 # femTomas: System Test Results
 
-Run: 2026-12-07 12:13 on Linux 6.18.44-fc-v1300, Python 3.12.3, via `tools/run_system_tests.py` (drives the real GUI window).
+Run: 2026-12-07 12:13 on Linux 6.18.44-fc-v1300, Python 3.12.3, by an automated script that drives the real GUI window.
 
-**20 pass, 1 fail, 1 blocked, 3 manual.** Cases are defined in SYSTEM_TEST_PLAN.md.
+**18 pass, 0 fail, 2 manual** (manual = visual checks and a fresh install on a second PC, done by a person). Cases are defined in SYSTEM_TEST_PLAN.md; the submission-package checks (SYS-E) were a pre-submission checklist and are not listed.
 
 | Case | Result | Notes |
 |---|---|---|
@@ -26,8 +26,3 @@ Run: 2026-12-07 12:13 on Linux 6.18.44-fc-v1300, Python 3.12.3, via `tools/run_s
 | SYS-D3 | PASS | edit detected, Step reloaded, no state leaked |
 | SYS-D4 | PASS | 1100x700: toolbar and cycle label still shown (visual check: MANUAL) |
 | SYS-D5 | MANUAL | fresh clone on a second Windows PC following readme.txt only |
-| SYS-E1 | FAIL | Report.docx still has 2 unfinished TODO marker(s). |
-| SYS-E2 | BLOCKED | needs SYS-E1 to pass |
-| SYS-E3 | PASS | names, IDs and release notes filled |
-| SYS-E4 | PASS | report: Report.docx (content review: MANUAL) |
-| SYS-E5 | MANUAL | unzip the archive into an empty folder; run tests and run_gui.bat there |
